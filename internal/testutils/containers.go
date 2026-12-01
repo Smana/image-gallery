@@ -15,9 +15,7 @@ import (
 	"github.com/minio/minio-go/v7/pkg/credentials"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/minio"
-	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	redisModule "github.com/testcontainers/testcontainers-go/modules/redis"
-	"github.com/testcontainers/testcontainers-go/wait"
 
 	"image-gallery/internal/config"
 	"image-gallery/internal/platform/cache"
@@ -106,50 +104,19 @@ func (tc *TestContainers) applyMigrations() error {
 	return nil
 }
 
-// setupPostgres creates and starts a PostgreSQL test container
+// setupPostgres creates and starts a PostgreSQL test container and connects to it
 func (tc *TestContainers) setupPostgres(ctx context.Context) error {
-	postgresContainer, err := postgres.Run(ctx,
-		"postgres:15-alpine",
-		postgres.WithDatabase("testdb"),
-		postgres.WithUsername("testuser"),
-		postgres.WithPassword("testpass"),
-		postgres.WithSQLDriver("postgres"),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).
-				WithStartupTimeout(30*time.Second),
-		),
-	)
+	postgresContainer, connStr, err := startPostgresContainer(ctx)
 	if err != nil {
-		return fmt.Errorf("failed to start postgres container: %w", err)
+		return err
 	}
 
 	tc.PostgresContainer = postgresContainer
-
-	// Get connection string
-	connStr, err := postgresContainer.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		return fmt.Errorf("failed to get postgres connection string: %w", err)
-	}
-
 	tc.DatabaseURL = connStr
 
-	// Connect to database
-	db, err := sql.Open("postgres", connStr)
+	db, err := connectPostgres(ctx, connStr)
 	if err != nil {
-		return fmt.Errorf("failed to connect to postgres: %w", err)
-	}
-
-	// Test connection with retry
-	for i := 0; i < 10; i++ {
-		if err := db.Ping(); err != nil {
-			if i == 9 {
-				return fmt.Errorf("failed to ping postgres after retries: %w", err)
-			}
-			time.Sleep(time.Second)
-			continue
-		}
-		break
+		return err
 	}
 
 	tc.DB = db
