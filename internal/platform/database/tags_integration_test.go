@@ -13,7 +13,8 @@ func TestGetByTagsLoadsTagsAndCountsMatches(t *testing.T) {
 		t.Skip("integration test")
 	}
 	ctx := context.Background()
-	suite, err := testutils.SetupTestSuite(ctx)
+	// Postgres-only suite: honors DATABASE_URL, otherwise a testcontainer.
+	suite, err := testutils.SetupPostgresSuite(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

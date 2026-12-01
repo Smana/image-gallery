@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
@@ -26,6 +27,16 @@ type TestSuite struct {
 	Repos      *database.Repositories
 }
 
+// newRepositories builds the repository aggregate bound to a database
+// connection.
+func newRepositories(db *sql.DB) *database.Repositories {
+	return database.NewRepositories(
+		database.NewImageRepository(db),
+		database.NewTagRepository(db),
+		database.NewAlbumRepository(db),
+	)
+}
+
 // SetupTestSuite initializes a complete test suite with containers and repositories
 func SetupTestSuite(ctx context.Context) (*TestSuite, error) {
 	containers, err := SetupTestContainers(ctx)
@@ -33,16 +44,9 @@ func SetupTestSuite(ctx context.Context) (*TestSuite, error) {
 		return nil, fmt.Errorf("failed to setup test containers: %w", err)
 	}
 
-	// Initialize repositories
-	repos := database.NewRepositories(
-		database.NewImageRepository(containers.DB),
-		database.NewTagRepository(containers.DB),
-		database.NewAlbumRepository(containers.DB),
-	)
-
 	return &TestSuite{
 		Containers: containers,
-		Repos:      repos,
+		Repos:      newRepositories(containers.DB),
 	}, nil
 }
 
@@ -58,6 +62,17 @@ func (ts *TestSuite) ResetData(ctx context.Context) error {
 
 // CreateTestImage creates a test image record in the database
 func (ts *TestSuite) CreateTestImage(ctx context.Context, filename string) (*database.Image, error) {
+	return createTestImage(ctx, ts.Repos, filename)
+}
+
+// CreateTestTag creates a test tag in the database
+func (ts *TestSuite) CreateTestTag(ctx context.Context, name string) (*database.Tag, error) {
+	return createTestTag(ctx, ts.Repos, name)
+}
+
+// createTestImage creates a test image record through the given repositories,
+// shared by TestSuite and PostgresSuite.
+func createTestImage(ctx context.Context, repos *database.Repositories, filename string) (*database.Image, error) {
 	img := &database.Image{
 		Filename:         fmt.Sprintf("test_%s_%d.jpg", filename, secureRandInt()),
 		OriginalFilename: filename + ".jpg",
@@ -69,22 +84,23 @@ func (ts *TestSuite) CreateTestImage(ctx context.Context, filename string) (*dat
 		Metadata:         database.Metadata{},
 	}
 
-	if err := ts.Repos.Images.Create(ctx, img); err != nil {
+	if err := repos.Images.Create(ctx, img); err != nil {
 		return nil, fmt.Errorf("failed to create test image: %w", err)
 	}
 
 	return img, nil
 }
 
-// CreateTestTag creates a test tag in the database
-func (ts *TestSuite) CreateTestTag(ctx context.Context, name string) (*database.Tag, error) {
+// createTestTag creates a test tag record through the given repositories,
+// shared by TestSuite and PostgresSuite.
+func createTestTag(ctx context.Context, repos *database.Repositories, name string) (*database.Tag, error) {
 	tag := &database.Tag{
 		Name:        name,
 		Description: stringPtr(fmt.Sprintf("Test tag: %s", name)),
 		Color:       stringPtr("#" + fmt.Sprintf("%06x", secureRandIntn(0xFFFFFF))),
 	}
 
-	if err := ts.Repos.Tags.Create(ctx, tag); err != nil {
+	if err := repos.Tags.Create(ctx, tag); err != nil {
 		return nil, fmt.Errorf("failed to create test tag: %w", err)
 	}
 
