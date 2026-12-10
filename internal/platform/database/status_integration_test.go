@@ -13,12 +13,13 @@ func TestImageProcessingStatusRoundTrip(t *testing.T) {
 		t.Skip("integration test")
 	}
 	ctx := context.Background()
-	tc, err := testutils.SetupTestContainers(ctx) // applies every migration, 004 included
+	// Postgres-only suite: honors DATABASE_URL, otherwise a testcontainer.
+	suite, err := testutils.SetupPostgresSuite(ctx) // applies every migration, 004 included
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = tc.Cleanup(ctx) }()
-	repo := database.NewImageRepository(tc.DB)
+	defer func() { _ = suite.Cleanup(ctx) }()
+	repo := database.NewImageRepository(suite.DB)
 
 	img := &database.Image{Filename: "a.png", OriginalFilename: "a.png", ContentType: "image/png",
 		FileSize: 10, StoragePath: "aa/bb/a.png", Status: "pending", Metadata: database.Metadata{}}
@@ -50,7 +51,7 @@ func TestImageProcessingStatusRoundTrip(t *testing.T) {
 		t.Fatalf("List status: %v %v", list, err)
 	}
 	var rows int
-	if err := tc.DB.QueryRowContext(ctx, "SELECT count(*) FROM demo_controls").Scan(&rows); err != nil || rows != 1 {
+	if err := suite.DB.QueryRowContext(ctx, "SELECT count(*) FROM demo_controls").Scan(&rows); err != nil || rows != 1 {
 		t.Fatalf("demo_controls rows = %d err %v", rows, err)
 	}
 
