@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -100,7 +101,7 @@ func TestService_sanitizeFilename(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			result := service.sanitizeFilename(tt.input)
 			assert.Equal(t, tt.expected, result)
-			assert.LessOrEqual(t, len(result), 100, "Sanitized filename should not exceed 100 characters")
+			assert.LessOrEqual(t, utf8.RuneCountInString(result), 100, "Sanitized filename should not exceed 100 characters")
 		})
 	}
 }
