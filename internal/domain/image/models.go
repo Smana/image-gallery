@@ -164,7 +164,7 @@ func (i *Image) validateFilename() error {
 	if i.Filename == "" || i.OriginalFilename == "" {
 		return fmt.Errorf("%w: filename cannot be empty", ErrInvalidFilename)
 	}
-	if len(i.Filename) > MaxFilenameLen || len(i.OriginalFilename) > MaxFilenameLen {
+	if utf8.RuneCountInString(i.Filename) > MaxFilenameLen || utf8.RuneCountInString(i.OriginalFilename) > MaxFilenameLen {
 		return fmt.Errorf("%w: filename too long (max %d characters)", ErrInvalidFilename, MaxFilenameLen)
 	}
 	if !utf8.ValidString(i.Filename) || !utf8.ValidString(i.OriginalFilename) {
@@ -358,7 +358,7 @@ func (r *CreateImageRequest) validateFilename() error {
 	if r.OriginalFilename == "" {
 		return fmt.Errorf("%w: original filename cannot be empty", ErrInvalidFilename)
 	}
-	if len(r.OriginalFilename) > MaxFilenameLen {
+	if utf8.RuneCountInString(r.OriginalFilename) > MaxFilenameLen {
 		return fmt.Errorf("%w: filename too long (max %d characters)", ErrInvalidFilename, MaxFilenameLen)
 	}
 	if !utf8.ValidString(r.OriginalFilename) {
