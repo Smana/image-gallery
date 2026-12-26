@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"image-gallery/internal/config"
 )
@@ -18,6 +19,11 @@ import (
 // Constants for repeated string literals
 const (
 	noSuchKeyError = "NoSuchKey"
+	// maxFilenameLen is the most characters a filename may have, matching the
+	// database's VARCHAR(255) filename column.
+	maxFilenameLen = 255
+	// maxStorageBaseLen is the most characters of a filename kept in a storage key.
+	maxStorageBaseLen = 100
 )
 
 // Service implements the domain StorageService interface
@@ -225,9 +231,10 @@ func (s *Service) sanitizeFilename(filename string) string {
 	sanitized = strings.ReplaceAll(sanitized, "\\", "_")
 	sanitized = strings.ReplaceAll(sanitized, "..", "_")
 
-	// Limit length
-	if len(sanitized) > 100 {
-		sanitized = sanitized[:100]
+	// Limit length. The cut is made on a character boundary, so a name of
+	// accented letters is not split in the middle of one.
+	if utf8.RuneCountInString(sanitized) > maxStorageBaseLen {
+		sanitized = string([]rune(sanitized)[:maxStorageBaseLen])
 	}
 
 	return sanitized
@@ -344,9 +351,10 @@ func (s *Service) validateFilename(filename string) error {
 		}
 	}
 
-	// Validate filename length
-	if len(filename) > 255 {
-		return errors.New("filename too long")
+	// Validate filename length. The limit is in characters, not bytes: an
+	// accented letter takes two bytes in UTF-8 and still is one character.
+	if utf8.RuneCountInString(filename) > maxFilenameLen {
+		return fmt.Errorf("filename too long (max %d characters)", maxFilenameLen)
 	}
 
 	// Check for null bytes

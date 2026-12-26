@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -94,13 +95,20 @@ func TestService_sanitizeFilename(t *testing.T) {
 			input:    strings.Repeat("a", 150),
 			expected: strings.Repeat("a", 100),
 		},
+		{
+			// 100 "é" are 200 bytes: the cut must land on a character, not inside one.
+			name:     "long accented filename",
+			input:    strings.Repeat("é", 150),
+			expected: strings.Repeat("é", 100),
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			result := service.sanitizeFilename(tt.input)
 			assert.Equal(t, tt.expected, result)
-			assert.LessOrEqual(t, len(result), 100, "Sanitized filename should not exceed 100 characters")
+			assert.True(t, utf8.ValidString(result), "Sanitized filename should be valid UTF-8")
+			assert.LessOrEqual(t, utf8.RuneCountInString(result), 100, "Sanitized filename should not exceed 100 characters")
 		})
 	}
 }

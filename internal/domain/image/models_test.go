@@ -123,6 +123,44 @@ func TestImage_Validate(t *testing.T) {
 	}
 }
 
+// TestFilenameLengthCountsCharacters checks that the 255 limit is in characters:
+// a name of accented letters takes two bytes each and must still fit.
+func TestFilenameLengthCountsCharacters(t *testing.T) {
+	const atLimit, overLimit = MaxFilenameLen, MaxFilenameLen + 1
+	names := []struct {
+		name  string
+		build func(n int) string
+	}{
+		{"ascii", func(n int) string { return strings.Repeat("a", n) }},
+		{"accented", func(n int) string { return strings.Repeat("é", n) }},
+	}
+
+	for _, name := range names {
+		longest := name.build(atLimit)
+		tooLong := name.build(overLimit)
+		t.Run(name.name, func(t *testing.T) {
+			img := &Image{Filename: longest, OriginalFilename: longest, ContentType: "image/jpeg", FileSize: 1024}
+			assert.NoError(t, img.Validate(), "an image filename of %d characters is accepted", atLimit)
+
+			img = &Image{Filename: tooLong, OriginalFilename: "test.jpg", ContentType: "image/jpeg", FileSize: 1024}
+			err := img.Validate()
+			require.ErrorIs(t, err, ErrInvalidFilename)
+			assert.Contains(t, err.Error(), "filename too long")
+
+			img = &Image{Filename: "test.jpg", OriginalFilename: tooLong, ContentType: "image/jpeg", FileSize: 1024}
+			require.ErrorIs(t, img.Validate(), ErrInvalidFilename)
+
+			req := &CreateImageRequest{OriginalFilename: longest, ContentType: "image/jpeg", FileSize: 1024}
+			assert.NoError(t, req.Validate(), "a request filename of %d characters is accepted", atLimit)
+
+			req = &CreateImageRequest{OriginalFilename: tooLong, ContentType: "image/jpeg", FileSize: 1024}
+			err = req.Validate()
+			require.ErrorIs(t, err, ErrInvalidFilename)
+			assert.Contains(t, err.Error(), "filename too long")
+		})
+	}
+}
+
 func TestImage_GetFileExtension(t *testing.T) {
 	tests := []struct {
 		name             string

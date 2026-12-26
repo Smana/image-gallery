@@ -262,6 +262,32 @@ func TestService_SecurityValidations(t *testing.T) {
 		assert.Contains(t, err.Error(), "security validation failed")
 	})
 
+	// The 255 limit is in characters: "é" takes two bytes in UTF-8 and is still one character.
+	t.Run("filename length is counted in characters", func(t *testing.T) {
+		const ext = ".jpg"
+		// A JPEG header, so that an accepted name gets past the magic number check and is stored.
+		data := "\xff\xd8\xff\xe0" + strings.Repeat("x", 12)
+		for _, tc := range []struct {
+			name     string
+			char     string
+			accepted bool
+		}{
+			{"255 accented characters", strings.Repeat("é", 255-len(ext)), true},
+			{"256 accented characters", strings.Repeat("é", 256-len(ext)), false},
+			{"256 ascii characters", strings.Repeat("a", 256-len(ext)), false},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				_, err := service.Store(context.Background(), tc.char+ext, "image/jpeg", strings.NewReader(data), int64(len(data)))
+				if tc.accepted {
+					assert.NoError(t, err)
+					return
+				}
+				require.Error(t, err)
+				assert.ErrorContains(t, err, "filename too long")
+			})
+		}
+	})
+
 	t.Run("null bytes in filename", func(t *testing.T) {
 		filename := "image\x00.jpg"
 		data := "fake jpeg data"

@@ -164,7 +164,7 @@ func (i *Image) validateFilename() error {
 	if i.Filename == "" || i.OriginalFilename == "" {
 		return fmt.Errorf("%w: filename cannot be empty", ErrInvalidFilename)
 	}
-	if len(i.Filename) > MaxFilenameLen || len(i.OriginalFilename) > MaxFilenameLen {
+	if filenameTooLong(i.Filename) || filenameTooLong(i.OriginalFilename) {
 		return fmt.Errorf("%w: filename too long (max %d characters)", ErrInvalidFilename, MaxFilenameLen)
 	}
 	if !utf8.ValidString(i.Filename) || !utf8.ValidString(i.OriginalFilename) {
@@ -268,6 +268,15 @@ func (i *Image) HasTag(tagName string) bool {
 	return false
 }
 
+// filenameTooLong reports whether a filename exceeds MaxFilenameLen characters.
+// The limit counts characters, not bytes: the filename column is VARCHAR(255),
+// which PostgreSQL measures in characters, and a character such as "é" takes
+// two bytes in UTF-8. Invalid bytes each count as one character; validateFilename
+// rejects them separately.
+func filenameTooLong(filename string) bool {
+	return utf8.RuneCountInString(filename) > MaxFilenameLen
+}
+
 // Business logic methods for Tag
 
 // Validate validates the tag data
@@ -358,7 +367,7 @@ func (r *CreateImageRequest) validateFilename() error {
 	if r.OriginalFilename == "" {
 		return fmt.Errorf("%w: original filename cannot be empty", ErrInvalidFilename)
 	}
-	if len(r.OriginalFilename) > MaxFilenameLen {
+	if filenameTooLong(r.OriginalFilename) {
 		return fmt.Errorf("%w: filename too long (max %d characters)", ErrInvalidFilename, MaxFilenameLen)
 	}
 	if !utf8.ValidString(r.OriginalFilename) {
