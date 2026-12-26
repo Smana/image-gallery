@@ -260,6 +260,39 @@ func TestService_SecurityValidations(t *testing.T) {
 		_, err := service.Store(context.Background(), longFilename, "image/jpeg", strings.NewReader(data), int64(len(data)))
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "security validation failed")
+		assert.Contains(t, err.Error(), "filename too long")
+	})
+
+	t.Run("filename length counts characters, not bytes", func(t *testing.T) {
+		// pngBytes carries a valid PNG signature so the upload passes the magic-number check.
+		pngBytes := append([]byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}, bytes.Repeat([]byte{0}, 16)...)
+		accentedName := func(n int) string { return strings.Repeat("\u00e9", n-len(".png")) + ".png" }
+		asciiName := func(n int) string { return strings.Repeat("a", n-len(".png")) + ".png" }
+
+		tests := []struct {
+			name     string
+			filename string
+			accepted bool
+		}{
+			{"255 accented characters", accentedName(255), true},
+			{"255 ASCII characters", asciiName(255), true},
+			{"256 accented characters", accentedName(256), false},
+			{"256 ASCII characters", asciiName(256), false},
+		}
+
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				path, err := service.Store(context.Background(), tt.filename, "image/png", bytes.NewReader(pngBytes), int64(len(pngBytes)))
+				if tt.accepted {
+					assert.NoError(t, err)
+					assert.NotEmpty(t, path)
+					return
+				}
+				require.Error(t, err)
+				assert.Contains(t, err.Error(), "security validation failed")
+				assert.Contains(t, err.Error(), "filename too long")
+			})
+		}
 	})
 
 	t.Run("null bytes in filename", func(t *testing.T) {

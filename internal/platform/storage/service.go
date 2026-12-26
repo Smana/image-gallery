@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"image-gallery/internal/config"
 )
@@ -344,8 +345,8 @@ func (s *Service) validateFilename(filename string) error {
 		}
 	}
 
-	// Validate filename length
-	if len(filename) > 255 {
+	// Validate filename length in characters, not bytes: the column is VARCHAR(255), which the database counts in characters
+	if utf8.RuneCountInString(filename) > 255 {
 		return errors.New("filename too long")
 	}
 
