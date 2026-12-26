@@ -1,0 +1,4 @@
+# The tools the checks need, at the versions .github/workflows/ci.yml uses. Keep the two together.
+[tools]
+go = "1.26"
+golangci-lint = "2.13.2"

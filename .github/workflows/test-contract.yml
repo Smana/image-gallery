@@ -1,0 +1,41 @@
+# Test contract 🧪: on an agent's pull request, every test it adds under tests/contract/ fails on main
+# and passes with the change. The tests' declaration is read from main (.github/agent-checks.yaml),
+# never from the pull request. Maku requires this check on a task whose tester wrote a contract.
+name: Test contract
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-contract:
+    name: Test contract 🧪
+    if: github.event.pull_request.user.login == 'ogenki-agents[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the base, the head and their merge base
+          persist-credentials: false # the tests run code from the change
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: "1.26" # keep with ci.yml's GO_VERSION
+
+      - name: Install Python dependencies
+        run: python3 -m pip install --quiet --disable-pip-version-check pyyaml==6.0.3
+
+      - name: Judge the contract
+        uses: Smana/maku/.github/actions/test-contract@b63ed0a7f9d1966ce3e92bc39c164be8541ce98a # v0.66.0
+        with:
+          base: ${{ github.event.pull_request.base.sha }}
+          head: ${{ github.event.pull_request.head.sha }}
