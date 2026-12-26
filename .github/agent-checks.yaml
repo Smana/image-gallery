@@ -7,7 +7,8 @@ tools: [go, golangci-lint]
 definedBy: [mise.toml, go.mod, go.sum, .golangci.yml, scripts/contract_tests.py, .github/workflows/ci.yml]
 steps:
   - {name: build, run: go build ./..., ci: "Lint and Test", stopOnFailure: true}
-  - {name: unit, run: go test -short ./..., ci: "Lint and Test"}
+  # The sandbox sets DATABASE_URL for its Postgres; CI does not, and TestLoad expects the default.
+  - {name: unit, run: env -u DATABASE_URL go test -short ./..., ci: "Lint and Test"}
   - {name: lint, run: golangci-lint run --new-from-merge-base=origin/main, ci: "Lint and Test"}
 ciOnly:
   - {check: "Lint and Test", part: "the race detector and govulncheck", why: "race needs cgo; the vulnerability database is beyond the egress"}
