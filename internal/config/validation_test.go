@@ -146,20 +146,11 @@ func TestGCSBucketNameValidation(t *testing.T) {
 
 func TestLoadWithEnvironmentValidation(t *testing.T) {
 	// Clean environment
-	envVars := []string{
-		"GO_ENV", "PORT", "HOST", "DATABASE_URL",
-		"STORAGE_ENDPOINT", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY",
-		"STORAGE_BUCKET", "STORAGE_USE_SSL", "STORAGE_REGION",
-		"MAX_UPLOAD_SIZE", "ALLOWED_FILE_TYPES",
-		"LOG_LEVEL", "LOG_FORMAT", "LOG_OUTPUT",
-		"READ_TIMEOUT", "WRITE_TIMEOUT", "SERVER_TIMEOUT",
-	}
-
-	for _, env := range envVars {
+	for _, env := range loadEnvVars {
 		_ = os.Unsetenv(env)
 	}
 	defer func() {
-		for _, env := range envVars {
+		for _, env := range loadEnvVars {
 			_ = os.Unsetenv(env)
 		}
 	}()

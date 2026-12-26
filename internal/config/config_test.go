@@ -9,6 +9,39 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// loadEnvVars is every environment variable Load reads.
+var loadEnvVars = []string{
+	"GO_ENV", "PORT", "HOST", "DATABASE_URL",
+	"STORAGE_PROVIDER", "STORAGE_ENDPOINT", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY",
+	"STORAGE_BUCKET", "STORAGE_USE_SSL", "STORAGE_REGION", "STORAGE_SYNC_ON_STARTUP",
+	"MAX_UPLOAD_SIZE", "ALLOWED_FILE_TYPES",
+	"CACHE_ENABLED", "CACHE_ADDRESS", "CACHE_PASSWORD", "CACHE_DATABASE", "CACHE_MAX_RETRIES",
+	"CACHE_POOL_SIZE", "CACHE_MIN_IDLE_CONNS", "CACHE_MAX_IDLE_CONNS", "CACHE_MIN_RETRY_BACKOFF",
+	"CACHE_MAX_RETRY_BACKOFF", "CACHE_DIAL_TIMEOUT", "CACHE_READ_TIMEOUT", "CACHE_WRITE_TIMEOUT",
+	"CACHE_MAX_CONN_AGE", "CACHE_POOL_TIMEOUT", "CACHE_IDLE_TIMEOUT", "CACHE_DEFAULT_TTL",
+	"LOG_LEVEL", "LOG_FORMAT", "LOG_OUTPUT",
+	"READ_TIMEOUT", "WRITE_TIMEOUT", "SERVER_TIMEOUT",
+	"OTEL_SERVICE_NAME", "OTEL_SERVICE_VERSION", "OTEL_DEPLOYMENT_ENVIRONMENT",
+	"POD_NAME", "POD_NAMESPACE", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "OTEL_TRACES_ENABLED",
+	"OTEL_TRACES_SAMPLER", "OTEL_TRACES_SAMPLER_ARG", "OTEL_EXPORTER_OTLP_METRICS_ENDPOINT",
+	"OTEL_METRICS_ENABLED", "DEMO_CONTROLS_ENABLED",
+}
+
+// unsetLoadEnvVars clears every environment variable Load reads for the rest of
+// the test, then puts back the ones that were set, so a test sees only what it
+// sets itself and not what the machine running it happens to carry.
+func unsetLoadEnvVars(t *testing.T) {
+	t.Helper()
+	for _, key := range loadEnvVars {
+		value, set := os.LookupEnv(key)
+		if !set {
+			continue
+		}
+		_ = os.Unsetenv(key)
+		t.Cleanup(func() { _ = os.Setenv(key, value) })
+	}
+}
+
 func TestLoad(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -98,6 +131,9 @@ func TestLoad(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			// A case that expects a default must not be given a variable the
+			// machine running the test has set, such as a DATABASE_URL.
+			unsetLoadEnvVars(t)
 			for key, value := range tt.envVars {
 				_ = os.Setenv(key, value)
 			}
