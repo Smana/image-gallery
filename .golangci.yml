@@ -48,6 +48,11 @@ linters:
           - gocyclo
           - gosec
         path: _test\.go
+      # A contract test is locked once its tester has written it, so an agent's fix
+      # must not wait on a style finding nobody working on it may correct.
+      - linters:
+          - gocritic
+        path: ^tests/contract/
       - linters:
           - gocyclo
         path: cmd/
