@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://maku.build/schemas/v1alpha1/agent-checks.schema.json
+# What an agent's sandbox runs before it pushes: the fast subset of the CI. Maku reads this file from
+# main, never from the agent's branch. https://maku.build/docs/use/repositories/make-a-repository-ready/
+version: 1
+timeoutMinutes: 12
+tools: [go, golangci-lint]
+definedBy: [mise.toml, go.mod, go.sum, .golangci.yml, scripts/contract_tests.py, .github/workflows/ci.yml]
+steps:
+  - {name: build, run: go build ./..., ci: "Lint and Test", stopOnFailure: true}
+  - {name: unit, run: go test -short ./..., ci: "Lint and Test"}
+  - {name: lint, run: golangci-lint run --new-from-merge-base=origin/main, ci: "Lint and Test"}
+ciOnly:
+  - {check: "Lint and Test", part: "the race detector and govulncheck", why: "race needs cgo; the vulnerability database is beyond the egress"}
+  - {check: "Validate Conventional Commits", part: all, why: "judges the pull request's commits"}
+  - {check: "Build Application", part: "every platform", why: "Dagger needs Docker"}
+  - {check: "CI Validation Complete", part: all, why: "sums up the jobs above"}
+  - {check: "Test contract 🧪", part: all, why: "runs the contract at the base and at the head; the tester's harness runs it before it pushes"}
+# The test contract: a tester writes a failing test here, then another agent writes the fix and may not
+# touch the test. Black-box tests only: this directory imports the application, never the reverse.
+tests:
+  paths: [tests/contract/]
+  select: ["tests/contract/*_test.go"]
+  runner: [scripts/contract_tests.py]
+  run: python3 scripts/contract_tests.py "$@"
+  timeoutMinutes: 10
