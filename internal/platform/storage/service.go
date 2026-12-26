@@ -226,9 +226,9 @@ func (s *Service) sanitizeFilename(filename string) string {
 	sanitized = strings.ReplaceAll(sanitized, "\\", "_")
 	sanitized = strings.ReplaceAll(sanitized, "..", "_")
 
-	// Limit length
-	if len(sanitized) > 100 {
-		sanitized = sanitized[:100]
+	// Limit length to 100 characters, never cutting one in half
+	if utf8.RuneCountInString(sanitized) > 100 {
+		sanitized = string([]rune(sanitized)[:100])
 	}
 
 	return sanitized
