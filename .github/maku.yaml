@@ -1,0 +1,2 @@
+# Names the agent factory that may act on this repository (Maku ownership fence): only gcp-0 takes its issues, runs and merges.
+factory: gcp-0
