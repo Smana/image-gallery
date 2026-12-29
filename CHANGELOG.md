@@ -5,6 +5,22 @@ This file tracks all notable changes to the Image Gallery project.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.4](https://github.com/Smana/image-gallery/compare/v2.1.3...v2.1.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** bump golang.org/x/net to v0.64.0 for GO-2026-7051 and GO-2026-7052 ([#89](https://github.com/Smana/image-gallery/issues/89)) ([ee9c453](https://github.com/Smana/image-gallery/commit/ee9c45368313c45d5910306adb834a418962c5da))
+* **image:** count a filename's 255 characters, not its bytes ([#94](https://github.com/Smana/image-gallery/issues/94)) ([0194bf0](https://github.com/Smana/image-gallery/commit/0194bf00bc0b2883a3d008b40971fed5b03a2c43))
+* **storage:** cut the name in a storage key at 100 characters, not bytes ([#97](https://github.com/Smana/image-gallery/issues/97)) ([b2f3063](https://github.com/Smana/image-gallery/commit/b2f30630ab0057459e6650f9c5bed5c746fbf622))
+
+
+### Continuous Integration
+
+* **agents:** run the unit step without the sandbox's DATABASE_URL ([#93](https://github.com/Smana/image-gallery/issues/93)) ([5f692a4](https://github.com/Smana/image-gallery/commit/5f692a49e7dad7162e3ffcd55b5081f275db3e2a))
+* let a test written beforehand prove an agent's fix ([#88](https://github.com/Smana/image-gallery/issues/88)) ([9cabc26](https://github.com/Smana/image-gallery/commit/9cabc26a7fa1ce0b91849e7eb854dfe40ffffc35))
+* **lint:** leave style findings out of the contract tests ([#95](https://github.com/Smana/image-gallery/issues/95)) ([fe2b16f](https://github.com/Smana/image-gallery/commit/fe2b16feed4cc245a421539a61678f5471adc247))
+
 ## [2.1.3](https://github.com/Smana/image-gallery/compare/v2.1.2...v2.1.3) (2026-11-23)
 
 
